@@ -4,9 +4,7 @@ from dotenv import load_dotenv
 import sqlite3
 import streamlit as st
 import streamlit_authenticator as stauth
-import smtplib
-import ssl
-from email.message import EmailMessage
+import requests
 from master_ozz.utils import print_line_of_error, ozz_master_root, setup_instance, kingdom, sign_in_client_user, return_app_ip, set_streamlit_page_config_once, page_line_seperator
 from custom_button import cust_Button
 import ipdb
@@ -131,26 +129,28 @@ PollenQ
         st.error(e)
 
 def send_email(recipient='stefanstapinski@gmail.com', subject="you forgot to say something", body="this is my body and my blood"):
-
+    """Send through Mailgun. Same path as pollen chess_piece.king.send_email."""
     try:
-        # Define email sender and receiver
-        pollenq_gmail = os.environ.get("pollenq_gmail")
-        pollenq_gmail_app_pw = os.environ.get("pollenq_gmail_app_pw")
-
-        em = EmailMessage()
-        em["From"] = pollenq_gmail
-        em["To"] = recipient
-        em["Subject"] = subject
-        em.set_content(body)
-
-        # Add SSL layer of security
-        context = ssl.create_default_context()
-
-        # Log in and send the email
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context) as smtp:
-            smtp.login(pollenq_gmail, pollenq_gmail_app_pw)
-            smtp.sendmail(pollenq_gmail, recipient, em.as_string())
-        
+        api_key = os.environ.get("mail_gun_key")
+        if not api_key:
+            raise RuntimeError("send_email: mail_gun_key missing")
+        if not recipient:
+            raise RuntimeError("send_email: recipient missing")
+        base = (os.environ.get("mail_gun_base_url") or "https://api.mailgun.net").rstrip("/")
+        domain = "divergent-thinkers.com"
+        resp = requests.post(
+            f"{base}/v3/{domain}/messages",
+            auth=("api", api_key),
+            data={
+                "from": f"Divergent Thinkers <postmaster@{domain}>",
+                "to": recipient,
+                "subject": "" if subject is None else str(subject),
+                "text": "" if body is None else str(body),
+            },
+            timeout=30,
+        )
+        if resp.status_code >= 400:
+            raise RuntimeError(f"send_email failed {resp.status_code}: {resp.text[:500]}")
         return True
     except Exception as e:
         print('ERROR SENDING EMAIL', e)

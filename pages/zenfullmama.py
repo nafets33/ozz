@@ -43,7 +43,7 @@ with cols[1]:
     """)
 with cols[1]:
     image = Image.open(os.path.join(ozz_db, 'nadiya.png'))
-    st.image(image, use_container_width=True)
+    st.image(image)
 with cols[0]:
     st.markdown(f"""
                 ---
@@ -82,7 +82,7 @@ with cols[1]:
     st.subheader("""Real Change Starts Gently""")
 with cols[1]:
     image = Image.open(os.path.join(ozz_db, 'mama.jpg'))
-    st.image(image, use_container_width=True)
+    st.image(image)
 with cols[0]:
     st.markdown("""
     ---

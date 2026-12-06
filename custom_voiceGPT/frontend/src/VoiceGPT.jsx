@@ -5,6 +5,7 @@ import SpeechRecognition from "react-speech-recognition";
 import Dictaphone from "./Dictaphone";
 import MediaDisplay from "./MediaDisplay";
 import './spinner.css';
+import html2canvas from 'html2canvas';
 
 
 // let timer = null;
@@ -79,6 +80,51 @@ const [selectedNodes, setSelectedNodes] = useState([]);
 // SidebarTree with collapsible nodes, no text wrapping, and improved style
 // Move collapsed and setCollapsed state up to the parent component
 const [collapsed, setCollapsed] = useState({});
+
+
+// Inside your component, add this function after the other button handlers:
+const takeScreenshot = async () => {
+  try {
+    // Capture the entire document body (or a specific element)
+    const canvas = await html2canvas(document.body, {
+      allowTaint: true,
+      useCORS: true,
+      logging: false,
+    });
+    
+    // Convert canvas to blob
+    canvas.toBlob(async (blob) => {
+      // Create FormData to send the image
+      const formData = new FormData();
+      formData.append('screenshot', blob, 'screenshot.png');
+      formData.append('client_user', client_user);
+      formData.append('timestamp', new Date().toISOString());
+      
+      try {
+        // Send to API
+        const response = await axios.post(kwargs.screen_shot_reciever, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+        console.log('Screenshot uploaded successfully:', response.data);
+        
+        // Optional: Show success message
+        alert('Screenshot captured and sent!');
+      } catch (error) {
+        console.error('Error uploading screenshot:', error);
+        alert('Failed to send screenshot');
+      }
+    }, 'image/png');
+    
+  } catch (error) {
+    console.error('Error capturing screenshot:', error);
+    alert('Failed to capture screenshot');
+  }
+};
+
+
+
 
 const SidebarTree = ({ datatree = {}, onSelectionChange, collapsed, setCollapsed }) => {
   // Remove local collapsed state from SidebarTree
@@ -989,6 +1035,28 @@ return (
   )}
 </button>
 
+<button
+  onClick={takeScreenshot}
+  style={{
+    marginLeft: 8,
+    background: "rgb(19, 123, 193)",
+    border: 'none',
+    borderRadius: '50%',
+    width: isMobile ? 32 : 36,
+    height: isMobile ? 32 : 36,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    color: 'white',
+    fontSize: isMobile ? 16 : 20,
+    boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
+    transition: 'background 0.2s',
+  }}
+  title="Take Screenshot"
+>
+  <span role="img" aria-label="camera">📸</span>
+</button>
 
 <button
   onClick={listenSession}

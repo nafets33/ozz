@@ -7,6 +7,8 @@
   background: #f6f1e8;
   color: #1c1915;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
 }
 
 .fc-root,
@@ -155,6 +157,8 @@
   min-height: 0;
   overflow: auto;
   padding: 24px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .fc-title {
@@ -395,6 +399,8 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .fc-back {
@@ -658,6 +664,7 @@
 
 .fc-confirm {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -689,6 +696,23 @@
     justify-self: stretch;
   }
 
+  .fc-filters .fc-chips {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .fc-filters .fc-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .fc-filters .fc-chip {
+    flex: 0 0 auto;
+  }
+
   .fc-meal-grid,
   .fc-cookbook-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -704,8 +728,115 @@
 }
 
 @media (max-width: 480px) {
+  .fc-bar {
+    grid-template-columns: 1fr;
+    row-gap: 0;
+    padding: 8px 16px 10px;
+  }
+
+  .fc-nav {
+    justify-content: stretch;
+    gap: 0;
+    width: 100%;
+  }
+
+  .fc-nav button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+
+  .fc-search,
+  .fc-field,
+  .fc-select {
+    font-size: 16px;
+  }
+
   .fc-body {
     padding: 16px;
+  }
+
+  .fc-notice {
+    padding: 8px 16px;
+  }
+
+  .fc-root button.fc-chip {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .fc-cookbook {
+    flex: 1 1 100%;
+  }
+
+  .fc-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 44px;
+  }
+
+  .fc-sort {
+    flex: 1 1 100%;
+  }
+
+  .fc-sort button,
+  .fc-root button.fc-btn-text,
+  .fc-root button.fc-btn-delete {
+    min-height: 44px;
+    padding: 0 4px;
+  }
+
+  .fc-root button.fc-btn-accent {
+    min-height: 44px;
+  }
+
+  .fc-back {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .fc-ingredients label,
+  .fc-checklist label {
+    min-height: 44px;
+    padding: 10px 0;
+  }
+
+  .fc-ingredients input,
+  .fc-checklist input {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
+  .fc-root button.fc-line-remove {
+    min-height: 44px;
+    padding: 0 2px 0 8px;
+  }
+
+  .fc-root button.fc-rate-star {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .fc-file {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .fc-cookbook-name {
+    flex: 1 1 160px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .fc-cookbook-count {
+    margin-left: 0;
+  }
+
+  .fc-recipe-title {
+    overflow-wrap: anywhere;
   }
 
   .fc-meal-grid,
@@ -737,10 +868,21 @@
   .fc-edit-bar {
     display: flex;
     align-items: center;
-    flex: 0 0 56px;
-    height: 56px;
-    padding: 0 16px;
+    flex: 0 0 auto;
+    min-height: 56px;
+    height: calc(56px + env(safe-area-inset-bottom));
+    padding: 0 16px env(safe-area-inset-bottom);
     background: #f6f1e8;
     border-top: 1px solid #e6e0d6;
+  }
+}
+
+@media (hover: none) {
+  .fc-root button.fc-btn-text:hover {
+    text-decoration: none;
+  }
+
+  .fc-card:active {
+    background: #f3ece2;
   }
 }

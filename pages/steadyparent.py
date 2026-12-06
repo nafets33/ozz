@@ -21,7 +21,7 @@ if not os.path.exists(os.path.join(OZZ_DB, 'SParent.csv')):
 
 SParent = pd.read_csv(os.path.join(OZZ_DB, 'SParent.csv'))
 
-if 'waitlist' in st.query_params:
+if 'waitlist' in st.experimental_get_query_params():
     df = pd.DataFrame(SParent)
     st.write(df)
 

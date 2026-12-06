@@ -416,10 +416,6 @@ def Scenarios(text: list, trigger_type:str, current_query: str , conversation_hi
             print_line_of_error(e)
             return None
     
-    def youtube_response(current_query, session_state, returning_question=False):
-        if 'search for videos' in current_query:
-            print("youtube trigger")
-
     def search_for(search_phrase, current_query, session_state, returning_question=False):
         # search for what?
         if 'story' in current_query:
@@ -432,166 +428,152 @@ def Scenarios(text: list, trigger_type:str, current_query: str , conversation_hi
         
         return current_query, session_state
 
+    try:
+        print('QUERY ', current_query)
+        user_query = current_query
 
-    print('QUERY ', current_query)
-    user_query = current_query
+        # WATERFALL OF QUERY RESPONSE
+        ## checks (limit)
+        ## check commands
 
-    # WATERFALL OF QUERY RESPONSE
-    ## checks (limit)
-    ## check commands
+        # Scenario Limit
+        df_mch = pd.DataFrame(conversation_history)
+        if len(df_mch) > 0:
+            if 'client_user' in df_mch.columns:
+                df_mch['datetime'] = pd.to_datetime(df_mch['datetime'], format="%Y-%m-%d %H-%M-%S %p %Z", errors='coerce')
+                today = datetime.now(est).replace(hour=0)
+                df_mch = df_mch[df_mch['datetime'] > today]
+                cl_user_questions = len(df_mch[df_mch['client_user'] == client_user])
+                print('stop len', cl_user_questions)
+                if cl_user_questions > 15 and client_user != 'stefanstapinski@gmail.com':
+                    # return good bye message 
+                    response = "Hey sorry but you've reached the max number of questions to ask. Talking to me literally costs money...time is money after all even with computers. Maybe next time we can speak for real. "
+                    # Appending the response from json file
+                    conversation_history.append({"role": "assistant", "content": response})
+                    
+                    # return audio file
+                    audio_file = 'stefan_max_conv_len.mp3' if show_video else False # handle_audio(user_query, response, audio_file=audio_file, self_image=self_image)
 
-    # Scenario Limit
-    df_mch = pd.DataFrame(conversation_history)
-    if len(df_mch) > 0:
-        if 'client_user' in df_mch.columns:
-            df_mch['datetime'] = pd.to_datetime(df_mch['datetime'], format="%Y-%m-%d %H-%M-%S %p %Z", errors='coerce')
-            today = datetime.now(est).replace(hour=0)
-            df_mch = df_mch[df_mch['datetime'] > today]
-            cl_user_questions = len(df_mch[df_mch['client_user'] == client_user])
-            print('stop len', cl_user_questions)
-            if cl_user_questions > 15 and client_user != 'stefanstapinski@gmail.com':
-                # return good bye message 
-                response = "Hey sorry but you've reached the max number of questions to ask. Talking to me literally costs money...time is money after all even with computers. Maybe next time we can speak for real. "
-                # Appending the response from json file
-                conversation_history.append({"role": "assistant", "content": response})
-                
-                # return audio file
-                audio_file = 'stefan_max_conv_len.mp3' if show_video else False # handle_audio(user_query, response, audio_file=audio_file, self_image=self_image)
+                    text[-1].update({'resp': response})
+                    session_state['text'] = text
+                    master_conversation_history.append({"role": "assistant", "content": response, "self_image": self_image, 'datetime': return_timestamp_string()})
+                    session_state['returning_question'] = False
+                    session_state['response_type'] = 'response'
+                    listen_after_reply = session_state['returning_question']
 
-                text[-1].update({'resp': response})
-                session_state['text'] = text
-                master_conversation_history.append({"role": "assistant", "content": response, "self_image": self_image, 'datetime': return_timestamp_string()})
-                session_state['returning_question'] = False
-                session_state['response_type'] = 'response'
-                listen_after_reply = session_state['returning_question']
+                    return scenario_return(response, conversation_history, audio_file, session_state, self_image)
+            
+                if cl_user_questions == 5:
+                    system_info = " Please tell the user that they have 5 more questions remaining before you need to leave"
+                    conversation_history = handle_prompt(self_image, conversation_history, system_info=system_info)
 
+        command = determine_command(current_query)
+        if command != False:
+            print("COMMAND FOUND ", command)
+
+        # Appending the user question from json file
+        search_phrase = search_for_something(current_query)
+        if search_phrase:
+            current_query, session_state = search_for(search_phrase, current_query, session_state)
+        else:
+            session_state['current_youtube_search'] = False
+
+        ### WATER FALL RESPONSE ###
+        # check_for_story
+        if check_for_story:
+            resp_func = story_response(current_query, session_state)
+            if resp_func.get('response'):
+                print("func response found")
+                response = resp_func.get('response')
+                audio_file = resp_func.get('audio_file')
+                session_state = resp_func.get('session_state')
+                conversation_history.append({"role": "assistant", "content": response, })
+                audio_file = handle_audio(user_query, response, audio_file, self_image, s3_filepath) if show_video else False
                 return scenario_return(response, conversation_history, audio_file, session_state, self_image)
-        
-            if cl_user_questions == 5:
-                system_info = " Please tell the user that they have 5 more questions remaining before you need to leave"
-                conversation_history = handle_prompt(self_image, conversation_history, system_info=system_info)
 
-    command = determine_command(current_query)
-    if command != False:
-        print("COMMAND FOUND ", command)
+        # Common Phrases # WORKERBEE Add check against audio_text DB
+        # print("common phrases")
+        s = datetime.now()
 
-    # check for command or ongoing command
-    # if session_state.get('command'):
-        # have we satisfied command? If so move on to execution
-        # if session_state.get('command_')
-
-    # Appending the user question from json file
-    search_phrase = search_for_something(current_query)
-    if search_phrase:
-        current_query, session_state = search_for(search_phrase, current_query, session_state)
-    else:
-        session_state['current_youtube_search'] = False
-
-    ### WATER FALL RESPONSE ###
-    # check_for_story
-    if check_for_story:
-        resp_func = story_response(current_query, session_state)
-        if resp_func.get('response'):
-            print("func response found")
-            response = resp_func.get('response')
-            audio_file = resp_func.get('audio_file')
-            session_state = resp_func.get('session_state')
-            conversation_history.append({"role": "assistant", "content": response, })
-            audio_file = handle_audio(user_query, response, audio_file, self_image, s3_filepath) if show_video else False
+        if len(df_master_audio) == 1:
+            response = df_master_audio.iloc[-1].get('text')
+            # Appending the response from json file
+            conversation_history.append({"role": "assistant", "content": response})
+            ## find audio file to set to new_audio False
+            # return audio file
+            audio_file = handle_audio(user_query, response, audio_file=audio_file, self_image=self_image) if show_video else False 
+            print('common phrases:', (datetime.now() - s).total_seconds())
+            # self_image = 'hoots_waves.gif'
             return scenario_return(response, conversation_history, audio_file, session_state, self_image)
 
-    # Common Phrases # WORKERBEE Add check against audio_text DB
-    # print("common phrases")
-    s = datetime.now()
 
-    if len(df_master_audio) == 1:
-        response = df_master_audio.iloc[-1].get('text')
-        # Appending the response from json file
-        conversation_history.append({"role": "assistant", "content": response})
-        ## find audio file to set to new_audio False
-        # return audio file
-        audio_file = handle_audio(user_query, response, audio_file=audio_file, self_image=self_image) if show_video else False 
-        print('common phrases:', (datetime.now() - s).total_seconds())
-        # self_image = 'hoots_waves.gif'
-        return scenario_return(response, conversation_history, audio_file, session_state, self_image)
+        # LLM
+        print("LLM")
 
-
-    # LLM
-    print("LLM")
-    # try: ## force not responding with a question
-    #     assistant = [v['content'] for v in conversation_history if v['role'] == 'assistant']
-    #     questions=0
-    #     if len(assistant) > 0:
-    #         for as_resp in assistant:
-    #             if "?" in as_resp:
-    #                 questions+=1
-    #     do_not_reply_as_a_question = True if questions > 1 else False
-    #     print("do_not_reply_as_a_question", do_not_reply_as_a_question)
-
-    #     if do_not_reply_as_a_question:
-    #         current_query = "do not respond with a question"  + current_query
-   
-    # except Exception as e:
-    #     print_line_of_error(e)
-
-    # handle_questions = f"If you are not asking a question do not put any question mark symbols in the response. If you are asking a question make sure the question mark symbol is exactly at the end of the text: "
-    
-    use_embedding = use_embeddings[0] if use_embeddings else None
-    db_name, current_query = determine_embedding(current_query, use_embedding=use_embedding)
-    return_only_text=True
-    llm_convHistory = copy.deepcopy(conversation_history)
-    if not testing_ONLY:
-        if str(trigger_type) == '9':
-            current_query = f"""
-            Your response will be used to replace the current set of text in the users editor so your response must be exactly and only for that. 
-            Thus, use the following user request, the replacement prompt, to create a response that will replace the live workings.
-            Here is the user request, replacement prompt: {replacementPrompt}
-            Here is the other context that can be considered to formulate your final response output, use if only relevant of the replacement prompt. 
-            {originalText}
-
-            """
-        if db_name:
-            print("USE EMBEDDINGS: ", db_name)
-            Retriever_db = os.path.join(PERSIST_PATH, db_name)
-            response = Retriever(current_query, Retriever_db, return_only_text=return_only_text)
-            if return_only_text:
-                source_documents = [i.page_content for i in response]
-                current_query = current_query + f""".
-                Below is source context to use for creating a response:
-                {source_documents}
+        use_embedding = use_embeddings[0] if use_embeddings else None
+        db_name, current_query = determine_embedding(current_query, use_embedding=use_embedding)
+        return_only_text=True
+        llm_convHistory = copy.deepcopy(conversation_history)
+        if not testing_ONLY:
+            if str(trigger_type) == '9':
+                current_query = f"""
+                Your response will be used to replace the current set of text in the users editor so your response must be exactly and only for that. 
+                Thus, use the following user request, the replacement prompt, to create a response that will replace the live workings.
+                Here is the user request, replacement prompt: {replacementPrompt}
+                Here is the other context that can be considered to formulate your final response output, use if only relevant of the replacement prompt. 
+                {originalText}
 
                 """
+            if db_name:
+                print("USE EMBEDDINGS: ", db_name)
+                Retriever_db = os.path.join(PERSIST_PATH, db_name)
+                response = Retriever(current_query, Retriever_db, return_only_text=return_only_text)
+                if return_only_text:
+                    source_documents = [i.page_content for i in response]
+                    current_query = current_query + f""".
+                    Below is source context to use for creating a response:
+                    {source_documents}
+
+                    """
+                    llm_convHistory.append({"role": "user", "content": current_query})
+                    response = llm_assistant_response(llm_convHistory)
+                else:
+                    response = response.get('result')
+            else:
+                print("CALL LLM - GPT")
                 llm_convHistory.append({"role": "user", "content": current_query})
                 response = llm_assistant_response(llm_convHistory)
-            else:
-                response = response.get('result')
         else:
-            print("CALL LLM - GPT")
-            llm_convHistory.append({"role": "user", "content": current_query})
-            response = llm_assistant_response(llm_convHistory)
-    else:
-        print("TESING ONLY - RETURNING TEST RESPONSE")
-        response = "This is a test response, please ignore it. I am not connected to the LLM right now. Please try again later."
-    
-    
-    conversation_history.append({"role": "assistant", "content": response})
+            print("TESING ONLY - RETURNING TEST RESPONSE")
+            response = "This is a test response, please ignore it. I am not connected to the LLM right now. Please try again later."
+        
+        
+        conversation_history.append({"role": "assistant", "content": response})
 
-    audio_file = handle_audio(user_query, response=response, audio_file=audio_file, self_image=self_image, s3_filepath=s3_filepath) if show_video else False
+        audio_file = handle_audio(user_query, response=response, audio_file=audio_file, self_image=self_image, s3_filepath=s3_filepath) if show_video else False
 
-    if 'viki' in self_image:
-        copy_conversation_history = copy.deepcopy(conversation_history)
-        copy_conversation_history = []
-        copy_conversation_history.append({"role": "user", "content": f"take this below text and return it translated into Russian {response}"})
-        russ_response = llm_assistant_response(copy_conversation_history)
-        conversation_history.pop()
-        conversation_history.append({"role": "assistant", "content": f'{response} -TRANSLATED- {russ_response}'})
-        response = f'{response} -TRANSLATED- {russ_response}'
+        if 'viki' in self_image:
+            copy_conversation_history = copy.deepcopy(conversation_history)
+            copy_conversation_history = []
+            copy_conversation_history.append({"role": "user", "content": f"take this below text and return it translated into Russian {response}"})
+            russ_response = llm_assistant_response(copy_conversation_history)
+            conversation_history.pop()
+            conversation_history.append({"role": "assistant", "content": f'{response} -TRANSLATED- {russ_response}'})
+            response = f'{response} -TRANSLATED- {russ_response}'
 
-    response = llm_response_to_html(response)
-    # response = pd.DataFrame([response]).to_html(escape=False, index=False, header=False).replace('\n', '')
-    print("RESPONSE", response)
+        response = llm_response_to_html(response)
+        # response = pd.DataFrame([response]).to_html(escape=False, index=False, header=False).replace('\n', '')
+        print("RESPONSE", response)
 
-    return scenario_return(response, conversation_history, audio_file, session_state, self_image)
+        return scenario_return(response, conversation_history, audio_file, session_state, self_image)
+    except Exception as e:
+        print_line_of_error(e)
+        return scenario_return("apologies my token allowance has maxed out today, it appears I'm popular : ) -- try again tomorrow",
+                conversation_history,
+                audio_file, 
+                session_state, 
+                self_image
+        )
 
 def ozz_query(text, trigger_type, self_image, refresh_ask, client_user, force_db_root=False, page_direct=False, listen_after_reply=False, session_listen=False, selected_actions=[], use_embeddings=[], replacementPrompt=None, originalText=None):
 
@@ -627,17 +609,6 @@ def ozz_query(text, trigger_type, self_image, refresh_ask, client_user, force_db
         text[-1]['user'] = current_query
 
         return text, current_query
-
-    def story_time(current_query: str, text: list, self_image:str, audio_file:str, page_direct:bool, listen_after_reply: bool, session_state: dict):
-        page_number = session_state.get('page_number')
-
-
-        if page_number == 0: # Story Time INIT
-            story_ideas = {}
-
-    
-    
-        return ozz_query_json_return(text, self_image, audio_file, page_direct, listen_after_reply)
 
     show_video = refresh_ask.get('show_video', False)
     print("show_video", show_video)

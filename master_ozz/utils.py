@@ -20,16 +20,38 @@ from elevenlabs import set_api_key
 from elevenlabs import Voice, VoiceSettings, generate
 from elevenlabs import save
 
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.vectorstores.faiss import FAISS
-from langchain.embeddings.openai import OpenAIEmbeddings
-from langchain.document_loaders import  UnstructuredMarkdownLoader, UnstructuredWordDocumentLoader, PyPDFLoader, PythonLoader, CSVLoader, TextLoader, UnstructuredHTMLLoader, UnstructuredExcelLoader
-from langchain.chains import RetrievalQA
-from langchain.chat_models import ChatOpenAI
-from langchain.memory import ConversationBufferMemory
-
-from langchain.prompts import PromptTemplate
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores.faiss import FAISS
+from langchain_community.embeddings import OpenAIEmbeddings
+from langchain_community.document_loaders import UnstructuredMarkdownLoader, UnstructuredWordDocumentLoader, PyPDFLoader, PythonLoader, CSVLoader, TextLoader, UnstructuredHTMLLoader, UnstructuredExcelLoader
+from langchain_classic.chains import RetrievalQA
+from langchain_classic.memory import ConversationBufferMemory
+from langchain_classic.prompts import PromptTemplate
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_openrouter import ChatOpenRouter
 import openai
+
+# Indexes saved on LangChain 0.0.x pickle these module paths.
+import types
+import langchain
+import langchain_community.docstore.in_memory as _lc_in_memory
+import langchain_core.documents.base as _lc_documents
+
+def _legacy_module(name):
+    module = sys.modules.get(name)
+    if module is None:
+        module = types.ModuleType(name)
+        sys.modules[name] = module
+    return module
+
+_docstore = _legacy_module("langchain.docstore")
+_docstore.in_memory = _lc_in_memory
+sys.modules["langchain.docstore.in_memory"] = _lc_in_memory
+_schema = _legacy_module("langchain.schema")
+_schema.document = _lc_documents
+sys.modules["langchain.schema.document"] = _lc_documents
+langchain.docstore = _docstore
+langchain.schema = _schema
 
 import argparse
 
@@ -46,10 +68,110 @@ from botocore.exceptions import NoCredentialsError
 import replicate as rp
 
 import subprocess
+import math
+from collections import Counter
+from typing import Optional
 
 
 # from youtubesearchpython import *
 #### AUTH UTILS #####
+
+# OpenRouter's public API host. ChatOpenRouter uses this when base_url is omitted.
+OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
+
+
+def _clean_env(value: Optional[str]) -> str:
+    return (value or "").strip().strip('"').strip("'")
+
+
+def normalize_model_slug(model: Optional[str] = None) -> str:
+    # OpenRouter aliases keep a leading ~ (e.g. ~deepseek/deepseek-v4-flash-latest)
+    slug = _clean_env(
+        model or os.getenv("OZZ_AI_MODEL") or os.getenv("POLLEN_AI_MODEL") or "openai/gpt-4o-mini"
+    )
+    return slug or "openai/gpt-4o-mini"
+
+
+def _llm_timeout_seconds() -> float:
+    raw = os.getenv("POLLEN_AI_LLM_TIMEOUT", "30")
+    try:
+        return max(8.0, min(float(raw), 90.0))
+    except ValueError:
+        return 30.0
+
+
+def _llm_timeout_ms() -> int:
+    # ChatOpenRouter.timeout is milliseconds, not seconds.
+    return int(_llm_timeout_seconds() * 1000)
+
+
+def _openrouter_api_key() -> str:
+    key = _clean_env(os.getenv("OPENROUTER_API_KEY") or os.getenv("POLLEN_AI_API_KEY"))
+    if not key:
+        raise ValueError("Set OPENROUTER_API_KEY to call the LLM")
+    return key
+
+
+def _embeddings_api_base() -> str:
+    # Embeddings use the OpenAI 0.27 client, which needs an explicit host.
+    # OPENROUTER_APP_URL is that host when the user stored it there.
+    return (_clean_env(os.getenv("OPENROUTER_APP_URL")) or OPENROUTER_API_BASE).rstrip("/")
+
+
+def _tiktoken_model_name(slug: str, fallback: str) -> str:
+    if slug.startswith("openai/"):
+        name = slug.split("/", 1)[1]
+        if name:
+            return name
+    return fallback
+
+
+def make_llm(
+    model: Optional[str] = None,
+    *,
+    timeout: Optional[float] = None,
+    max_retries: Optional[int] = None,
+) -> ChatOpenRouter:
+    """timeout is seconds. ChatOpenRouter stores milliseconds.
+
+    OPENROUTER_APP_URL is the API host when set. Otherwise the SDK uses
+    https://openrouter.ai/api/v1. It is not given a default here.
+    """
+    slug = normalize_model_slug(model)
+    if timeout is None:
+        timeout_ms = _llm_timeout_ms()
+    else:
+        timeout_ms = int(max(1.0, float(timeout)) * 1000)
+    retries = 1 if max_retries is None else int(max_retries)
+    kwargs = {
+        "model": slug,
+        "temperature": 0.2,
+        "timeout": timeout_ms,
+        "max_retries": retries,
+        "app_title": _clean_env(os.getenv("OPENROUTER_APP_TITLE")) or "Ozz",
+    }
+    api_key = _clean_env(os.getenv("OPENROUTER_API_KEY") or os.getenv("POLLEN_AI_API_KEY"))
+    if api_key:
+        kwargs["api_key"] = api_key
+    base_url = _embeddings_api_base() if _clean_env(os.getenv("OPENROUTER_APP_URL")) else ""
+    if base_url:
+        kwargs["base_url"] = base_url
+    return ChatOpenRouter(**kwargs)
+
+
+def make_embeddings() -> OpenAIEmbeddings:
+    slug = _clean_env(os.getenv("OPENROUTER_EMBEDDING_MODEL")) or "openai/text-embedding-ada-002"
+    headers = {"X-Title": _clean_env(os.getenv("OPENROUTER_APP_TITLE")) or "Ozz"}
+    return OpenAIEmbeddings(
+        model=slug,
+        openai_api_key=_openrouter_api_key(),
+        openai_api_base=_embeddings_api_base(),
+        headers=headers,
+        tiktoken_model_name=_tiktoken_model_name(slug, "text-embedding-ada-002"),
+        request_timeout=_llm_timeout_seconds(),
+        max_retries=1,
+    )
+
 
 def hash_string(string):
     # Hash the string
@@ -706,19 +828,13 @@ def get_ip_address():
 
 def return_app_ip():
     ip_address = st.session_state.get('ip_address')
-    streamlit_ip=os.environ.get('streamlit_ip'), 
-    # ip_address=os.environ.get('local_fastapi_address')
+    streamlit_ip=os.environ.get('streamlit_ip') 
     
-    if ip_address:
-        return ip_address, streamlit_ip
-    else:
-        ip_address = get_ip_address()
-    
-    if ip_address == os.environ.get('gcp_ip'):
-        # print("IP", ip_address, os.environ.get('gcp_ip'))
+    if os.environ.get('machine_ip'):
         ip_address = "https://api.divergent-thinkers.com"
         streamlit_ip = ip_address
     else:
+        # ip_address = get_ip_address()
         ip_address = os.environ.get('local_fastapi_address')
 
     st.session_state['ip_address'] = ip_address
@@ -797,7 +913,7 @@ def CreateEmbeddings(textChunks :str ,persist_directory : str):
     # Check if persist directory exists otherwise create it
     if not os.path.exists(persist_directory):
             os.mkdir(persist_directory)
-    embeddings = OpenAIEmbeddings()
+    embeddings = make_embeddings()
     # embeddings = HuggingFaceInstructEmbeddings(model_name=EMBEDDING_MODEL_NAME)
     vector_store = FAISS.from_documents(documents=textChunks, embedding=embeddings)
     vector_store.save_local(persist_directory)
@@ -839,17 +955,57 @@ def llm_assistant_response(conversation_history):
     s = datetime.now()
     try:
         # conversation_history.append({"role": "user", "content": message})
-        response = openai.ChatCompletion.create(
-            model="gpt-4o", # gpt-3.5-turbo
-            messages=conversation_history,
-            api_key=os.getenv('OPENAI_API_KEY')
-        )
-        assistant_reply = response.choices[0].message["content"]
+        message_types = {
+            "system": SystemMessage,
+            "user": HumanMessage,
+            "assistant": AIMessage,
+        }
+        messages = [
+            message_types[message["role"]](content=message["content"])
+            for message in conversation_history
+        ]
+        response = make_llm().invoke(messages)
+        assistant_reply = response.content
+        if not isinstance(assistant_reply, str) or not assistant_reply.strip():
+            raise ValueError("OpenRouter returned an empty assistant response")
         print('LLM Call:', (datetime.now() - s).total_seconds())
 
         return assistant_reply
     except Exception as e:
         print_line_of_error(e)
+        raise
+
+
+def _text_search_documents(vectordb, query: str, limit: int):
+    query_terms = set(re.findall(r"\w+", query.casefold()))
+    if not query_terms:
+        return []
+
+    documents = []
+    for document_id in vectordb.index_to_docstore_id.values():
+        document = vectordb.docstore.search(document_id)
+        if hasattr(document, "page_content") and document.page_content:
+            documents.append(document)
+
+    tokenized_documents = [
+        re.findall(r"\w+", document.page_content.casefold())
+        for document in documents
+    ]
+    document_frequency = Counter(
+        term for tokens in tokenized_documents for term in set(tokens)
+    )
+    ranked_documents = []
+    for document, tokens in zip(documents, tokenized_documents):
+        token_counts = Counter(tokens)
+        score = sum(
+            token_counts[term] * math.log(1 + len(documents) / (1 + document_frequency[term]))
+            for term in query_terms
+        ) / math.sqrt(max(len(tokens), 1))
+        if score:
+            ranked_documents.append((score, document))
+
+    ranked_documents.sort(key=lambda item: item[0], reverse=True)
+    return [document for _, document in ranked_documents[:limit]]
 
 
 # Function to fetch the answers from FAISS vector db 
@@ -858,18 +1014,18 @@ def Retriever(query : str, persist_directory : str, search_kwards_num=8, score_t
 
         s = datetime.now()
 
-        embeddings = OpenAIEmbeddings(api_key=os.environ.get('OPENAI_API_KEY'))
-        # memory = ConversationBufferMemory()
-        # embeddings = HuggingFaceInstructEmbeddings(model_name=EMBEDDING_MODEL_NAME)
-        vectordb = FAISS.load_local(persist_directory,embeddings=embeddings)
+        if return_only_text:
+            vectordb = FAISS.load_local(persist_directory, embeddings=None, allow_dangerous_deserialization=True)
+            docs = _text_search_documents(vectordb, query, search_kwards_num)
+            print('text search:', (datetime.now() - s).total_seconds())
+            return docs
+
+        embeddings = make_embeddings()
+        vectordb = FAISS.load_local(persist_directory, embeddings=embeddings, allow_dangerous_deserialization=True)
         retriever = vectordb.as_retriever(search_type="mmr", search_kwargs={'score_threshold': score_threshold,
                                                                             "k": search_kwards_num})
-        if return_only_text:
-            docs = retriever.get_relevant_documents(query)
-            return docs
         
-        # For OpenAI ChatGPT Model
-        qa_chain = RetrievalQA.from_chain_type(llm=ChatOpenAI(model='gpt-4o',max_tokens=10000), chain_type='stuff', retriever=retriever, return_source_documents=True)
+        qa_chain = RetrievalQA.from_chain_type(llm=make_llm(), chain_type='stuff', retriever=retriever, return_source_documents=True)
 
         result = qa_chain({"query": query})
 
@@ -878,20 +1034,21 @@ def Retriever(query : str, persist_directory : str, search_kwards_num=8, score_t
         return result
     except Exception as e:
         print_line_of_error(e)
+        raise
 
 
 def MergeIndexes(db_locations : list, new_location : str = None):
-    embeddings = OpenAIEmbeddings()
+    embeddings = make_embeddings()
     """taking first database for merging all the databases
         so that we can return a single database after merging"""
     
 
-    dbPrimary = FAISS.load_local(db_locations[0],embeddings=embeddings)
+    dbPrimary = FAISS.load_local(db_locations[0], embeddings=embeddings, allow_dangerous_deserialization=True)
     for db_location in db_locations:
         if db_location == db_locations[0]:
             # if again we got first database then we skip it as we already have marked it as primary
             continue
-        dbSecondary = FAISS.load_local(db_location,embeddings=embeddings)
+        dbSecondary = FAISS.load_local(db_location, embeddings=embeddings, allow_dangerous_deserialization=True)
         dbPrimary.merge_from(dbSecondary)
 
     # Return the merged database or we can store it as new db name as well 

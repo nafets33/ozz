@@ -121,7 +121,7 @@ def ozz():
 
     tabs = st.tabs(['Talk To Stefan', 'Latest Project', 'Resume'])
 
-
+    # st.write(self_image)
     embedding_default = []
     with tabs[0]:
         if "stefan" in self_image:
@@ -150,7 +150,7 @@ def ozz():
         llm_audio=st.empty()
     
     with tabs[0]:
-
+        # st.write(st.session_state)
         # st.write(use_embeddings)
         # cols = st.columns((3,3))
         # with cols[1]:
@@ -182,7 +182,7 @@ def ozz():
         # Path to the webm file
         webm_file_path = os.path.join(pollen, 'pollen.webm')
         # Display the video
-        st.video(webm_file_path)
+        # st.video(webm_file_path)
 
         fis = ['header', 'body', 'footer']
         # cols = st.columns((5,3))
@@ -192,23 +192,23 @@ def ozz():
         mark_down_text("An AI Portfolio Manager", color="navy", fontsize=25, font="Arial", align="center")
         # with cols[1]:
         st.markdown(
-            '<h2 style="font-size:15px; text-align:center;">📄 <a href="https://quantqueen.com/LiveBot" target="_blank">Watch & Trade Alongside! The AI Manages the Portfolio In Real Time, Try for Free</a></h2>',
+            '<h2 style="font-size:23px; text-align:center;">📄 <a href="https://quantqueen.com/LiveBot" target="_blank">Watch & Trade Alongside! The AI Manages the Portfolio In Real Time, Try for Free</a></h2>',
             unsafe_allow_html=True
         )
         
     
-        for fi in fis:
-            if fi == 'header':
-                msg = "1. Setup A Portfolio ♟️ Watch your Customized-AI-Manager Manage Your Account ⚙️"
-            elif fi == 'body':
-                msg = "3. Trade Alongside - Work Together, Customize the rules of your AI-Manager ♛"
-            else:
-                msg = "2. Monitor TimeSeries Calculated Price-Weighted-Positions To make Insightful Trading ♚"
-            # if msg:
-            #     mark_down_text(msg, fontsize=18, align="left")
-            # with st.expander(f"{msg}"):
-            st.markdown(f"<h3 style='font-size:23px;'>{msg}</h3>", unsafe_allow_html=True)
-            st.image(os.path.join(pollen, f'{fi}.png'), use_container_width=True)
+        # for fi in fis:
+        #     if fi == 'header':
+        #         msg = "1. Setup A Portfolio ♟️ Watch your Customized-AI-Manager Manage Your Account ⚙️"
+        #     elif fi == 'body':
+        #         msg = "3. Trade Alongside - Work Together, Customize the rules of your AI-Manager ♛"
+        #     else:
+        #         msg = "2. Monitor TimeSeries Calculated Price-Weighted-Positions To make Insightful Trading ♚"
+        #     # if msg:
+        #     #     mark_down_text(msg, fontsize=18, align="left")
+        #     # with st.expander(f"{msg}"):
+        #     st.markdown(f"<h3 style='font-size:23px;'>{msg}</h3>", unsafe_allow_html=True)
+        #     st.image(os.path.join(pollen, f'{fi}.png'))
 
     with tabs[2]:
         resume_path = os.path.join(pollen, 'resume_2.png')
@@ -235,9 +235,16 @@ def ozz():
         **Other:** MCP Agents, Master Excel Modeling, Automation, NLP, Custom GPT Agents, Google Cloud, VM Instances, Nginx, VIM, Linux, Gensim, Selenium, Certbot
 
         ## EXPERIENCE
-    
+
+        ### **Roku Inc.** – *Software Engineer – Data Discovery*  
+        **New York, NY | 2026 – Present**  
+        - Optimized DAGs running on k8 clusters improving compute resources saving X thousands / month
+        - Built Internal AI assistants using claude SDK & Google ADK, replacing first touch for on call pager duty teams, improving response times to issue resolutions  
+        - Currently building custom internal sales / account management AI App that provides strategic insights and recommendations for client interactions to boost revenue and continued business
+ 
+
         ### **Roku Inc.** – *Senior Manager, Revenue Accounting Systems Solutions (Solutions Engineering)*  
-        **New York, NY | 2025 – Present**  
+        **New York, NY | 2025 – 2026**  
         - Gen-AI ambassador for the Finance Org, building vector stores, agentic assistants, and applied-AI tools for Finance team tasks.  
         - Lead Architect on content revenue sharing internal system, guiding feature roadmaps across 2 engineering orgs.  
         - Built and maintained a server for Agents capable of actions via MCP, Confluence API, Glean API, SharePoint API, Slack API, and internal big data (GCP).  
@@ -315,15 +322,15 @@ def ozz():
         - 🛠️ Self-taught — I know how to ask questions and act
         """)
     
-    with selected_audio_file.container():
-        audio_path = st.selectbox("Select Audio File", [os.path.basename(file[0]) for file in audio_files])
+    # with selected_audio_file.container():
+    #     audio_path = st.selectbox("Select Audio File", [os.path.basename(file[0]) for file in audio_files])
     # st.write(master_text_audio[-1])
     # st.write([i for i in st.session_state])
     # st.write(st.session_state['conversation_history.json'])
-    response=requests.get(f"{st.session_state['ip_address']}/api/data/{audio_path}")
-    with llm_audio.container():
-        # st.info(kw)
-        st.audio(response.content, format="audio/mp3")  
+    # response=requests.get(f"{st.session_state['ip_address']}/api/data/{audio_path}")
+    # with llm_audio.container():
+    #     # st.info(kw)
+    #     st.audio(response.content, format="audio/mp3")  
 
 
 

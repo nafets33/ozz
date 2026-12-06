@@ -8,9 +8,12 @@ import FamilyCooks from "./family_cooks.jsx"
 
 function viewportHeight(): number {
   try {
+    const parent = window.parent
     const frame = window.frameElement as HTMLElement | null
     const top = frame ? frame.getBoundingClientRect().top : 0
-    return Math.max(640, window.parent.innerHeight - Math.max(top, 0) - 8)
+    const available = parent.innerHeight - Math.max(top, 0) - 8
+    const floor = parent.innerWidth <= 800 ? 320 : 640
+    return Math.max(floor, Math.round(available))
   } catch (e) {
     return 720
   }
@@ -31,6 +34,7 @@ function Main(props: ComponentProps) {
     }
     apply()
     const raf = window.requestAnimationFrame(apply)
+    const later = window.setTimeout(apply, 400)
     const onResize = () => apply()
     let parentListened = false
     try {
@@ -41,6 +45,7 @@ function Main(props: ComponentProps) {
     }
     return () => {
       window.cancelAnimationFrame(raf)
+      window.clearTimeout(later)
       if (!parentListened) {
         return
       }

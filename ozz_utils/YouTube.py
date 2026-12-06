@@ -136,7 +136,7 @@ def display_channel_info():
                     st.write(f"**{key}:** {value}")
                 if "Thumbnail URL:" in line:
                     thumbnail_url = line.split("Thumbnail URL: ")[1].strip()
-                    st.image(thumbnail_url, caption="Thumbnail", use_container_width=True)
+                    st.image(thumbnail_url, caption="Thumbnail", use_column_width=True)
             st.write("-------------\n")
 
 
@@ -160,7 +160,7 @@ def youtube():
     for i, result in enumerate(search_results):
         st.header(result["title"])
         thumbnail_url = result['thumbnails'][0].get('url')
-        st.image(thumbnail_url, caption="Thumbnail", use_container_width=False)
+        st.image(thumbnail_url, caption="Thumbnail", use_column_width=False)
         # st.image(result["thumbnails"][0], caption="Thumbnail", use_container_width=True)
         st.markdown("**Duration:** " + str(result['duration']) + " | **Views:** " + str(result['views']))
         st.markdown("**Link:** [" + result['link'] + "](" + result['link'] + ")")

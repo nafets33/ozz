@@ -815,8 +815,26 @@ export default function FamilyCooks({
     cookbookList.find((cookbook) => cookbook.cookbook_id === selectedCookbookId) || null
   const cookbookMeals = selectedCookbook ? mealsForCookbook(selectedCookbook, mealList) : []
 
+  function keepFieldVisible(event) {
+    const el = event.target
+    if (!el || !el.closest || !el.matches || !el.matches("input, textarea, select")) {
+      return
+    }
+    window.setTimeout(() => {
+      const scroller = el.closest(".fc-body, .fc-recipe-scroll")
+      if (!scroller) {
+        return
+      }
+      const field = el.getBoundingClientRect()
+      const frame = scroller.getBoundingClientRect()
+      if (field.bottom > frame.bottom - 24 || field.top < frame.top + 8) {
+        el.scrollIntoView({ block: "center" })
+      }
+    }, 280)
+  }
+
   return (
-    <div className="fc-root">
+    <div className="fc-root" onFocus={keepFieldVisible}>
       <header className="fc-bar">
         <div className="fc-wordmark">Family Cooks</div>
         <nav className="fc-nav">
