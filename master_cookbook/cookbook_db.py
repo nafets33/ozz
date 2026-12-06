@@ -157,6 +157,7 @@ class Meal:
     prep_instructions: str
     image_filename: Optional[str] = None  # Changed from image_path to image_filename
     other_tags: List[str] = field(default_factory=list)
+    primary_tags: List[str] = field(default_factory=list)
     prep_time_minutes: Optional[int] = None
     servings: Optional[int] = None
     calories: Optional[int] = None
@@ -336,8 +337,14 @@ class MealDatabase:
         return [meal for meal in self.meals.values() if meal.category == category.lower()]
 
     def search_by_tag(self, tag: str) -> List[Meal]:
-        """Search meals by tag."""
-        return [meal for meal in self.meals.values() if tag.lower() in [t.lower() for t in meal.other_tags]]
+        """Search meals by primary or secondary tag."""
+        needle = tag.lower()
+        return [
+            meal
+            for meal in self.meals.values()
+            if needle in [t.lower() for t in meal.primary_tags]
+            or needle in [t.lower() for t in meal.other_tags]
+        ]
 
     def search_by_ingredient(self, ingredient: str) -> List[Meal]:
         """Search meals by ingredient."""

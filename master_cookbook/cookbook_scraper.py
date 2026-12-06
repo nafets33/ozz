@@ -11,6 +11,102 @@ from master_ozz.utils import llm_assistant_response, print_line_of_error
 
 load_dotenv()
 
+_MEAL_CATEGORIES = {"breakfast", "lunch", "dinner", "snack", "dessert"}
+_STYLE_TAGS = {
+    "vegetarian",
+    "vegan",
+    "gluten free",
+    "dairy free",
+    "weeknight",
+    "healthy",
+    "kid friendly",
+    "kids",
+    "spicy",
+    "low carb",
+    "keto",
+    "paleo",
+    "high protein",
+    "one pot",
+    "sheet pan",
+    "slow cooker",
+    "instant pot",
+    "quick",
+}
+
+
+def _tag_list(value):
+    if isinstance(value, str):
+        raw = value.split(",")
+    elif isinstance(value, list):
+        raw = value
+    else:
+        raw = []
+    out = []
+    for item in raw:
+        if isinstance(item, str):
+            text = item.strip()
+            if text:
+                out.append(text)
+    return out
+
+
+def _tag_key(tag):
+    return " ".join(tag.lower().replace("-", " ").split())
+
+
+def _skip_primary(tag, category):
+    key = _tag_key(tag)
+    if not key or key.startswith("from ") or key == "ocr imported":
+        return True
+    if len(tag.strip()) > 32:
+        return True
+    if key in _MEAL_CATEGORIES:
+        return True
+    if category and key == _tag_key(category):
+        return True
+    return False
+
+
+def _append_primary(chosen, tag, category):
+    if len(chosen) >= 2:
+        return
+    text = tag.strip() if isinstance(tag, str) else ""
+    if not text or _skip_primary(text, category):
+        return
+    if any(_tag_key(text) == _tag_key(item) for item in chosen):
+        return
+    chosen.append(text)
+
+
+def pick_primary_tags(recipe_data, category):
+    """Choose up to two browse tags from a scraped recipe."""
+    if not isinstance(recipe_data, dict):
+        return []
+    chosen = []
+    groups = recipe_data.get("tag_groups")
+    if isinstance(groups, dict):
+        for tag in _tag_list(groups.get("cuisine")):
+            _append_primary(chosen, tag, category)
+            if chosen:
+                break
+        for tag in _tag_list(groups.get("category")):
+            _append_primary(chosen, tag, category)
+            if len(chosen) >= 2:
+                break
+        if len(chosen) < 2:
+            for tag in _tag_list(groups.get("keywords")):
+                if _tag_key(tag) not in _STYLE_TAGS:
+                    continue
+                _append_primary(chosen, tag, category)
+                break
+        return chosen
+    for tag in _tag_list(recipe_data.get("primary_tags")):
+        _append_primary(chosen, tag, category)
+        if len(chosen) >= 2:
+            break
+    return chosen
+
+
 class RecipeScraper:
     """
     A class to scrape recipe information from various recipe websites using LLM extraction.
@@ -114,7 +210,8 @@ The JSON should have these fields:
 - prep_time_minutes: Total prep/cook time in minutes (integer or null)
 - servings: Number of servings (integer or null)
 - calories: Calories per serving (integer or null)
-- other_tags: Relevant tags like cuisine type, dietary restrictions, meal type (array of strings)
+- primary_tags: Up to 2 browse tags. Prefer a cuisine first (Italian, Mexican), then one style or diet (vegetarian, weeknight). Do not repeat the meal category. Do not include the website (array of strings)
+- other_tags: Remaining tags such as keywords and extra labels (array of strings)
 - category: One of: breakfast, lunch, dinner, snack, or dessert (string)
 
 If any information is not found, use null or empty array as appropriate.
@@ -271,27 +368,15 @@ Webpage Text:
                 recipe['image_url'] = str(image)
         
         # Category/Tags
-        recipe['other_tags'] = []
-        if 'recipeCategory' in data:
-            category = data['recipeCategory']
-            if isinstance(category, list):
-                recipe['other_tags'].extend(category)
-            else:
-                recipe['other_tags'].append(category)
-        
-        if 'recipeCuisine' in data:
-            cuisine = data['recipeCuisine']
-            if isinstance(cuisine, list):
-                recipe['other_tags'].extend(cuisine)
-            else:
-                recipe['other_tags'].append(cuisine)
-        
-        if 'keywords' in data:
-            keywords = data['keywords']
-            if isinstance(keywords, str):
-                recipe['other_tags'].extend([k.strip() for k in keywords.split(',')])
-            elif isinstance(keywords, list):
-                recipe['other_tags'].extend(keywords)
+        categories = _tag_list(data.get('recipeCategory'))
+        cuisines = _tag_list(data.get('recipeCuisine'))
+        keywords = _tag_list(data.get('keywords'))
+        recipe['tag_groups'] = {
+            'cuisine': cuisines,
+            'category': categories,
+            'keywords': keywords,
+        }
+        recipe['other_tags'] = categories + cuisines + keywords
         
         # Guess category
         recipe['category'] = self._guess_category(recipe)
