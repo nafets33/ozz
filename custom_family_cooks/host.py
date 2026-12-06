@@ -7,7 +7,7 @@ import streamlit as st
 from custom_family_cooks import family_cooks
 from custom_family_cooks.props import build_props
 from master_cookbook.cookbook_db import Cookbook, Meal, delete_meal_image, save_image_bytes
-from master_cookbook.cookbook_scraper import scrape_recipe_from_url
+from master_cookbook.cookbook_scraper import pick_primary_tags, scrape_recipe_from_url
 from master_cookbook.cookbook_utils import parse_recipe_text
 
 _CATEGORIES = ("breakfast", "lunch", "dinner", "snack", "dessert")
@@ -52,6 +52,22 @@ def _pos_int(value):
     if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
         return int(value)
     return None
+
+
+def _tag_key(tag):
+    return " ".join(tag.lower().replace("-", " ").split())
+
+
+def _dedupe_tags(tags):
+    out = []
+    seen = set()
+    for tag in tags:
+        key = _tag_key(tag)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(tag)
+    return out
 
 
 def _string_list(value, split_on):
@@ -217,10 +233,14 @@ def _save_meal(event, meal_db, cookbook_db):
         rating_value = rating
     else:
         rating_value = None
-    other_tags = _string_list(payload.get("other_tags"), ",")
+    primary_tags = _dedupe_tags(_string_list(payload.get("primary_tags"), ","))
+    other_tags = _dedupe_tags(_string_list(payload.get("other_tags"), ","))
+    primary_keys = {_tag_key(tag) for tag in primary_tags}
+    other_tags = [tag for tag in other_tags if _tag_key(tag) not in primary_keys]
     source_domain = payload.get("source_domain")
     if isinstance(source_domain, str) and source_domain.strip():
         tag = "from-" + source_domain.strip()
+        primary_tags = [item for item in primary_tags if _tag_key(item) != _tag_key(tag)]
         if tag not in other_tags:
             other_tags.append(tag)
     raw_ids = payload.get("cookbook_ids")
@@ -249,6 +269,7 @@ def _save_meal(event, meal_db, cookbook_db):
         ingredients=ingredients,
         description=description,
         prep_instructions=prep_instructions,
+        primary_tags=primary_tags,
         other_tags=other_tags,
         prep_time_minutes=prep_time_minutes,
         servings=servings,
@@ -268,6 +289,7 @@ def _save_meal(event, meal_db, cookbook_db):
                 description=description,
                 prep_instructions=prep_instructions,
                 image_filename=image_filename if include_image else None,
+                primary_tags=primary_tags,
                 other_tags=other_tags,
                 prep_time_minutes=prep_time_minutes,
                 servings=servings,
@@ -411,6 +433,7 @@ def _coerce_draft_meal(data):
         "servings": data.get("servings"),
         "calories": data.get("calories"),
         "rating": None,
+        "primary_tags": _string_list(data.get("primary_tags"), ","),
         "other_tags": _string_list(data.get("other_tags"), ","),
         "image_src": None,
         "cookbook_ids": [],
@@ -430,6 +453,12 @@ def _import_url(event):
         st.session_state["fc_notice"] = _notice(event_id, "err", "Could not read that URL.")
         return
     draft = _coerce_draft_meal(scraped)
+    primary = pick_primary_tags(scraped, draft["category"])
+    primary_keys = {_tag_key(tag) for tag in primary}
+    draft["primary_tags"] = primary
+    draft["other_tags"] = _dedupe_tags(
+        [tag for tag in draft["other_tags"] if _tag_key(tag) not in primary_keys]
+    )
     source_domain = scraped.get("source_domain")
     if not isinstance(source_domain, str):
         source_domain = ""

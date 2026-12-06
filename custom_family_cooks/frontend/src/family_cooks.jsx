@@ -40,14 +40,13 @@ function filterMeals(meals, { search, category, cookbookId, tags, sort }) {
       if ((meal.name || "").toLowerCase().includes(query)) {
         return true
       }
-      return (meal.ingredients || []).some((ingredient) =>
-        String(ingredient).toLowerCase().includes(query)
-      )
+      const haystack = (meal.ingredients || []).concat(meal.primary_tags || [], meal.other_tags || [])
+      return haystack.some((item) => String(item).toLowerCase().includes(query))
     })
   }
   if (tags && tags.length) {
     out = out.filter((meal) =>
-      tags.some((tag) => (meal.other_tags || []).includes(tag))
+      tags.some((tag) => (meal.primary_tags || []).includes(tag))
     )
   }
   if (sort === "name") {
@@ -90,7 +89,7 @@ function filterMeals(meals, { search, category, cookbookId, tags, sort }) {
 function libraryTags(meals) {
   const found = new Set()
   meals.forEach((meal) => {
-    ;(meal.other_tags || []).forEach((tag) => {
+    ;(meal.primary_tags || []).forEach((tag) => {
       if (typeof tag === "string" && tag) {
         found.add(tag)
       }
@@ -171,11 +170,9 @@ function Stars({ rating }) {
 function MealCard({ meal, onOpen }) {
   return (
     <button type="button" className="fc-card" onClick={() => onOpen(meal.meal_id)}>
-      {meal.image_src ? (
-        <img className="fc-card-photo" alt="" src={meal.image_src} />
-      ) : (
-        <div className="fc-card-photo" />
-      )}
+      <div className="fc-card-photo">
+        {meal.image_src ? <img alt="" src={meal.image_src} /> : null}
+      </div>
       <div className="fc-card-body">
         <div className="fc-card-name">{meal.name}</div>
         {positiveNumber(meal.prep_time_minutes) ? (
@@ -201,6 +198,10 @@ function mealsForCookbook(cookbook, meals) {
     }
   })
   return out
+}
+
+function cleanTags(tags) {
+  return (tags || []).filter((tag) => typeof tag === "string" && tag.trim())
 }
 
 function splitTags(value) {
@@ -269,11 +270,9 @@ function CookbookFields({
 function CookbookCard({ cookbook, count, onOpen }) {
   return (
     <button type="button" className="fc-card" onClick={() => onOpen(cookbook.cookbook_id)}>
-      {cookbook.cover_src ? (
-        <img className="fc-card-photo" alt="" src={cookbook.cover_src} />
-      ) : (
-        <div className="fc-card-photo" />
-      )}
+      <div className="fc-card-photo">
+        {cookbook.cover_src ? <img alt="" src={cookbook.cover_src} /> : null}
+      </div>
       <div className="fc-card-body">
         <div className="fc-cookbook-card-name">{cookbook.name}</div>
         <div className="fc-card-count">{count} recipes</div>
@@ -318,6 +317,8 @@ export default function FamilyCooks({
   const [servingsInput, setServingsInput] = useState("")
   const [caloriesInput, setCaloriesInput] = useState("")
   const [tagsInput, setTagsInput] = useState("")
+  const [primaryTags, setPrimaryTags] = useState([])
+  const [primaryInput, setPrimaryInput] = useState("")
   const [formRating, setFormRating] = useState(null)
   const [photoDataUrl, setPhotoDataUrl] = useState(null)
   const [photoRemoved, setPhotoRemoved] = useState(false)
@@ -375,6 +376,8 @@ export default function FamilyCooks({
     setServingsInput("")
     setCaloriesInput("")
     setTagsInput("")
+    setPrimaryTags([])
+    setPrimaryInput("")
     setFormRating(null)
     setPhotoDataUrl(null)
     setPhotoRemoved(false)
@@ -406,9 +409,9 @@ export default function FamilyCooks({
     setPrepTime(positiveNumber(meal.prep_time_minutes) ? String(meal.prep_time_minutes) : "")
     setServingsInput(positiveNumber(meal.servings) ? String(meal.servings) : "")
     setCaloriesInput(positiveNumber(meal.calories) ? String(meal.calories) : "")
-    setTagsInput(
-      (meal.other_tags || []).filter((tag) => typeof tag === "string" && tag.trim()).join(", ")
-    )
+    setPrimaryTags(cleanTags(meal.primary_tags))
+    setPrimaryInput("")
+    setTagsInput(cleanTags(meal.other_tags).join(", "))
     const stars = starCount(meal.rating)
     setFormRating(stars || null)
     setPhotoDataUrl(null)
@@ -741,13 +744,25 @@ export default function FamilyCooks({
     setFormRating((current) => (current === value ? null : value))
   }
 
+  function addPrimary(value) {
+    const text = String(value || "").trim()
+    if (!text) {
+      return
+    }
+    setPrimaryTags((current) =>
+      current.some((tag) => tag.toLowerCase() === text.toLowerCase()) ? current : current.concat(text)
+    )
+    setPrimaryInput("")
+  }
+
   function saveMeal() {
     const ingredients = ingredientLines.map((line) => line.trim()).filter(Boolean)
     const steps = stepRows.map((line) => line.trim()).filter(Boolean)
+    const primaryKeys = new Set(primaryTags.map((tag) => tag.toLowerCase()))
     const tags = tagsInput
       .split(",")
       .map((tag) => tag.trim())
-      .filter(Boolean)
+      .filter((tag) => tag && !primaryKeys.has(tag.toLowerCase()))
     const payload = {
       name: formName.trim(),
       category: formCategory,
@@ -757,6 +772,7 @@ export default function FamilyCooks({
       prep_time_minutes: optionalCount(prepTime),
       servings: optionalCount(servingsInput),
       calories: optionalCount(caloriesInput),
+      primary_tags: primaryTags.slice(),
       other_tags: tags,
       cookbook_ids: formCookbookIds.slice(),
     }
@@ -978,6 +994,20 @@ export default function FamilyCooks({
                 <div>
                   <h1 className="fc-recipe-title">{selected.name}</h1>
                   {metaLine(selected) ? <p className="fc-meta">{metaLine(selected)}</p> : null}
+                  {cleanTags(selected.primary_tags).length || cleanTags(selected.other_tags).length ? (
+                    <div className="fc-recipe-tags">
+                      {cleanTags(selected.primary_tags).map((tag) => (
+                        <span key={"p-" + tag} className="fc-static-chip is-primary">
+                          {tag}
+                        </span>
+                      ))}
+                      {cleanTags(selected.other_tags).map((tag) => (
+                        <span key={"s-" + tag} className="fc-static-chip">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                   <Stars rating={selected.rating} />
                   <div className="fc-recipe-actions">
                     <button
@@ -1393,6 +1423,62 @@ export default function FamilyCooks({
                     </div>
                   </div>
                 ) : null}
+                <div className="fc-form-block">
+                  <h2 className="fc-label">Primary tags</h2>
+                  {primaryTags.length ? (
+                    <div className="fc-chips">
+                      {primaryTags.map((tag) => (
+                        <button
+                          key={tag}
+                          type="button"
+                          className="fc-chip is-filled"
+                          aria-label={"Remove " + tag}
+                          onClick={() =>
+                            setPrimaryTags((current) => current.filter((item) => item !== tag))
+                          }
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="fc-line-row">
+                    <input
+                      id="fc-primary-tag"
+                      className="fc-field"
+                      type="text"
+                      aria-label="Primary tag"
+                      placeholder="Add a tag"
+                      value={primaryInput}
+                      onChange={(event) => setPrimaryInput(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault()
+                          addPrimary(primaryInput)
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="fc-btn-text"
+                      onClick={() => addPrimary(primaryInput)}
+                    >
+                      Add
+                    </button>
+                  </div>
+                  <label className="fc-form-label" htmlFor="fc-tags">
+                    More tags
+                  </label>
+                  <input
+                    id="fc-tags"
+                    className="fc-field"
+                    type="text"
+                    aria-label="More tags"
+                    placeholder="comma separated"
+                    value={tagsInput}
+                    onChange={(event) => setTagsInput(event.target.value)}
+                  />
+                </div>
                 <div className="fc-more">
                   <button
                     type="button"
@@ -1452,17 +1538,6 @@ export default function FamilyCooks({
                         aria-label="Calories"
                         value={caloriesInput}
                         onChange={(event) => setCaloriesInput(event.target.value)}
-                      />
-                      <label className="fc-form-label" htmlFor="fc-tags">
-                        Tags
-                      </label>
-                      <input
-                        id="fc-tags"
-                        className="fc-field"
-                        type="text"
-                        aria-label="Tags"
-                        value={tagsInput}
-                        onChange={(event) => setTagsInput(event.target.value)}
                       />
                       <div className="fc-form-label">Rating</div>
                       <div className="fc-rate">

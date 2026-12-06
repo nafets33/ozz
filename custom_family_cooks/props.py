@@ -23,6 +23,7 @@ def meal_prop(meal, cookbook_ids):
         "calories": meal.calories,
         "rating": meal.rating if type(meal.rating) is int else None,
         "other_tags": _strings(meal.other_tags),
+        "primary_tags": _strings(meal.primary_tags),
         "image_src": image_file_to_data_url(meal.image_filename),
         "cookbook_ids": list(cookbook_ids or []),
     }
