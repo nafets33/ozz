@@ -196,7 +196,7 @@ class Meal:
     def _generate_meal_id(self) -> str:
         """Generate a unique meal ID based on name and timestamp."""
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
-        name_slug = self.name.lower().replace(" ", "_")
+        name_slug = self.name.lower().replace("/", "_").replace("\\", "_").replace(" ", "_")
         return f"{name_slug}_{timestamp}"
 
     def to_dict(self) -> Dict:
@@ -301,11 +301,26 @@ class MealDatabase:
                 except Exception as e:
                     print(f"Error loading {filename}: {e}")
 
+    def _meal_path(self, meal_id: str) -> str:
+        return os.path.join(self.db_path, f"{meal_id}.json")
+
+    def _unique_meal_id(self, meal: Meal) -> None:
+        """Keep a second recipe saved in the same second from replacing the first file."""
+        slug, _, stamp = meal.meal_id.rpartition("_")
+        if not slug:
+            slug, stamp = meal.meal_id, ""
+        candidate = meal.meal_id
+        n = 2
+        while candidate in self.meals or os.path.exists(self._meal_path(candidate)):
+            candidate = f"{slug}_{n}_{stamp}" if stamp else f"{meal.meal_id}_{n}"
+            n += 1
+        meal.meal_id = candidate
+
     def add_meal(self, meal: Meal) -> str:
         """Add a meal to the database."""
+        self._unique_meal_id(meal)
         self.meals[meal.meal_id] = meal
-        filepath = os.path.join(self.db_path, f"{meal.meal_id}.json")
-        meal.save_to_file(filepath)
+        meal.save_to_file(self._meal_path(meal.meal_id))
         return meal.meal_id
 
     def get_meal(self, meal_id: str) -> Optional[Meal]:
@@ -315,7 +330,7 @@ class MealDatabase:
     def delete_meal(self, meal_id: str) -> bool:
         """Delete a meal from the database."""
         if meal_id in self.meals:
-            filepath = os.path.join(self.db_path, f"{meal_id}.json")
+            filepath = self._meal_path(meal_id)
             if os.path.exists(filepath):
                 os.remove(filepath)
             del self.meals[meal_id]
@@ -327,8 +342,7 @@ class MealDatabase:
         meal = self.get_meal(meal_id)
         if meal:
             meal.update(**kwargs)
-            filepath = os.path.join(self.db_path, f"{meal_id}.json")
-            meal.save_to_file(filepath)
+            meal.save_to_file(self._meal_path(meal_id))
             return True
         return False
 

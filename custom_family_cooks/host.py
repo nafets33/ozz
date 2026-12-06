@@ -187,6 +187,25 @@ def os_path_ext(image_url):
     return ext
 
 
+def _norm_text(value):
+    if not isinstance(value, str):
+        return ""
+    return " ".join(value.lower().split())
+
+
+def _same_recipe(meal_db, name, category, ingredients):
+    """A create of the same name, category, and ingredients is the same meal."""
+    want_name = _norm_text(name)
+    want_ings = tuple(_norm_text(item) for item in ingredients)
+    for meal in meal_db.get_all_meals():
+        if meal.category != category or _norm_text(meal.name) != want_name:
+            continue
+        have = meal.ingredients if isinstance(meal.ingredients, list) else []
+        if tuple(_norm_text(item) for item in have) == want_ings:
+            return meal
+    return None
+
+
 def _sync_membership(cookbook_db, meal_id, cookbook_ids):
     current = cookbook_db.get_cookbooks_for_meal(meal_id)
     current_ids = [cookbook.cookbook_id for cookbook in current]
@@ -196,6 +215,11 @@ def _sync_membership(cookbook_db, meal_id, cookbook_ids):
     for cookbook_id in current_ids:
         if cookbook_id not in cookbook_ids:
             cookbook_db.remove_meal_from_cookbook(cookbook_id, meal_id)
+
+
+def _add_membership(cookbook_db, meal_id, cookbook_ids):
+    for cookbook_id in cookbook_ids:
+        cookbook_db.add_meal_to_cookbook(cookbook_id, meal_id)
 
 
 def _save_meal(event, meal_db, cookbook_db):
@@ -252,6 +276,7 @@ def _save_meal(event, meal_db, cookbook_db):
             cookbook_ids.append(item)
     meal_id = payload.get("meal_id")
     is_update = bool(meal_id)
+    adopted = False
     existing = None
     if is_update:
         existing = meal_db.get_meal(meal_id)
@@ -260,6 +285,12 @@ def _save_meal(event, meal_db, cookbook_db):
                 event_id, "err", "That meal is not in the library."
             )
             return
+    else:
+        existing = _same_recipe(meal_db, name, category, ingredients)
+        if existing is not None:
+            meal_id = existing.meal_id
+            is_update = True
+            adopted = True
     include_image, image_filename, image_notice = _image_for_save(
         payload, name, category, existing, is_update
     )
@@ -306,7 +337,10 @@ def _save_meal(event, meal_db, cookbook_db):
                 return
             raise
         meal_id = meal_db.add_meal(meal)
-    _sync_membership(cookbook_db, meal_id, cookbook_ids)
+    if adopted:
+        _add_membership(cookbook_db, meal_id, cookbook_ids)
+    else:
+        _sync_membership(cookbook_db, meal_id, cookbook_ids)
     st.session_state["fc_draft"] = None
     if image_notice:
         st.session_state["fc_notice"] = _notice(event_id, "err", image_notice)

@@ -344,6 +344,8 @@ export default function FamilyCooks({
   const [recipeChecks, setRecipeChecks] = useState({})
   const lastNoticeId = useRef(null)
   const pendingEvent = useRef(null)
+  const savingRef = useRef(false)
+  const [saving, setSaving] = useState(false)
   const lastDraftKey = useRef(undefined)
   const cardPhotoRef = useRef(null)
 
@@ -448,6 +450,8 @@ export default function FamilyCooks({
       return
     }
     lastNoticeId.current = notice.id
+    savingRef.current = false
+    setSaving(false)
     const pending = pendingEvent.current
     if (!pending) {
       return
@@ -756,6 +760,11 @@ export default function FamilyCooks({
   }
 
   function saveMeal() {
+    if (savingRef.current) {
+      return
+    }
+    savingRef.current = true
+    setSaving(true)
     const ingredients = ingredientLines.map((line) => line.trim()).filter(Boolean)
     const steps = stepRows.map((line) => line.trim()).filter(Boolean)
     const primaryKeys = new Set(primaryTags.map((tag) => tag.toLowerCase()))
@@ -1566,7 +1575,12 @@ export default function FamilyCooks({
                     <pre>{rawText}</pre>
                   </details>
                 ) : null}
-                <button type="button" className="fc-btn-accent fc-save" onClick={saveMeal}>
+                <button
+                  type="button"
+                  className="fc-btn-accent fc-save"
+                  onClick={saveMeal}
+                  disabled={saving}
+                >
                   Save meal
                 </button>
                 {serverDraft ? (
