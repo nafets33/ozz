@@ -690,6 +690,46 @@
     justify-content: flex-end;
   }
 
+  .fc-nav button,
+  .fc-sort button,
+  .fc-root button.fc-btn-text,
+  .fc-root button.fc-btn-delete,
+  .fc-root button.fc-line-remove {
+    min-height: 44px;
+  }
+
+  .fc-root button.fc-chip {
+    min-height: 40px;
+  }
+
+  .fc-select {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .fc-search,
+  .fc-field {
+    font-size: 16px;
+  }
+
+  .fc-ingredients label,
+  .fc-checklist label {
+    min-height: 44px;
+    padding: 10px 0;
+  }
+
+  .fc-ingredients input,
+  .fc-checklist input {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 auto;
+  }
+
+  .fc-root button.fc-rate-star {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .fc-search {
     grid-column: 1 / -1;
     width: 100%;
@@ -825,13 +865,22 @@
     min-height: 44px;
   }
 
+  .fc-cookbook-title-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+  }
+
   .fc-cookbook-name {
-    flex: 1 1 160px;
+    grid-column: 1 / -1;
     min-width: 0;
     overflow-wrap: anywhere;
   }
 
   .fc-cookbook-count {
+    justify-self: end;
     margin-left: 0;
   }
 
