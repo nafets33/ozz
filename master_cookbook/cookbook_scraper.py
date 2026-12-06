@@ -179,24 +179,37 @@ Webpage Text:
             scripts = soup.find_all('script', type='application/ld+json')
             
             for script in scripts:
+                if not script.string:
+                    continue
                 try:
                     data = json.loads(script.string)
-                    
-                    if isinstance(data, list):
-                        recipes = [item for item in data if item.get('@type') == 'Recipe']
-                        if recipes:
-                            data = recipes[0]
-                    
-                    if data.get('@type') == 'Recipe':
-                        return self._parse_schema_recipe(data)
-                        
-                except (json.JSONDecodeError, KeyError):
+                except (json.JSONDecodeError, TypeError):
                     continue
+                for node in self._recipe_nodes(data):
+                    return self._parse_schema_recipe(node)
                     
         except Exception as e:
             print(f"Error extracting JSON-LD: {e}")
             
         return None
+
+    def _recipe_nodes(self, data):
+        """Yield Schema.org Recipe nodes from a JSON-LD value."""
+        if isinstance(data, list):
+            for item in data:
+                yield from self._recipe_nodes(item)
+            return
+        if not isinstance(data, dict):
+            return
+        types = data.get("@type")
+        if isinstance(types, str):
+            types = [types]
+        if isinstance(types, list) and "Recipe" in types:
+            yield data
+        graph = data.get("@graph")
+        if isinstance(graph, list):
+            for item in graph:
+                yield from self._recipe_nodes(item)
     
     def _parse_schema_recipe(self, data: Dict) -> Dict:
         """Parse Schema.org Recipe structured data."""

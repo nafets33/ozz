@@ -1,5 +1,6 @@
 import os
 import json
+import base64
 from typing import List, Optional, Dict
 from datetime import datetime
 from dataclasses import dataclass, asdict, field
@@ -46,6 +47,25 @@ def save_meal_image(uploaded_file, meal_name: str, category: str) -> str:
     return filename
 
 
+_IMAGE_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "webp")
+
+
+def save_image_bytes(data: bytes, original_name: str, meal_name: str, category: str) -> str:
+    """Write image bytes. Returns the basename. Does not update meal JSON."""
+    images_dir = get_cookbook_images_dir()
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    name_slug = meal_name.lower().replace(" ", "_").replace("/", "_")
+    category_slug = category.lower()
+    suffix = os.path.splitext(original_name or "")[1].lstrip(".").lower()
+    if suffix not in _IMAGE_EXTENSIONS:
+        suffix = "jpg"
+    filename = f"{name_slug}_{category_slug}_{timestamp}.{suffix}"
+    filepath = os.path.join(images_dir, filename)
+    with open(filepath, "wb") as handle:
+        handle.write(data)
+    return filename
+
+
 def get_meal_image_path(image_filename: str) -> str:
     """
     Get the full path to a meal image.
@@ -65,6 +85,38 @@ def get_meal_image_path(image_filename: str) -> str:
     except Exception as e:
         print(f"Error getting image path: {e}")
         return None
+
+
+_DATA_URL_MIME = {
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "png": "image/png",
+    "gif": "image/gif",
+    "webp": "image/webp",
+}
+
+
+def image_file_to_data_url(image_filename: Optional[str]) -> Optional[str]:
+    if not image_filename:
+        return None
+    path = get_meal_image_path(image_filename)
+    if not path or not os.path.isfile(path):
+        return None
+    try:
+        if os.path.getsize(path) > 1572864:
+            return None
+    except OSError:
+        return None
+    ext = os.path.splitext(image_filename)[1].lstrip(".").lower()
+    mime = _DATA_URL_MIME.get(ext)
+    if not mime:
+        return None
+    try:
+        with open(path, "rb") as handle:
+            encoded = base64.b64encode(handle.read()).decode("ascii")
+    except OSError:
+        return None
+    return f"data:{mime};base64,{encoded}"
 
 
 def delete_meal_image(image_filename: str) -> bool:

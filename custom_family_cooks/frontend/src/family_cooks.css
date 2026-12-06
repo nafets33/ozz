@@ -1,0 +1,746 @@
+.fc-root {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f6f1e8;
+  color: #1c1915;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.fc-root,
+.fc-root * {
+  box-sizing: border-box;
+}
+
+.fc-root button,
+.fc-root input,
+.fc-root select,
+.fc-root textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.fc-root button {
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.fc-root button.fc-chip {
+  background: transparent;
+  border: 1px solid #e6e0d6;
+  color: #1c1915;
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+.fc-root button.fc-chip.is-filled {
+  background: #1c1915;
+  color: #f6f1e8;
+  border-color: #1c1915;
+}
+
+.fc-root button.fc-btn-accent {
+  display: block;
+  background: #c23b22;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  height: 44px;
+  width: 100%;
+  font-weight: 600;
+}
+
+.fc-root button.fc-btn-text {
+  color: #1c1915;
+  background: transparent;
+  border: none;
+}
+
+.fc-root button.fc-btn-delete {
+  color: #9d3a32;
+  background: transparent;
+  border: none;
+}
+
+.fc-root button.fc-source {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e6e0d6;
+  min-height: 160px;
+  padding: 16px;
+  width: 100%;
+  color: #1c1915;
+}
+
+.fc-root button.fc-source.is-selected {
+  border: 2px solid #c23b22;
+}
+
+.fc-root button:focus,
+.fc-root input:focus,
+.fc-root select:focus,
+.fc-root textarea:focus {
+  outline: 2px solid #c23b22;
+  outline-offset: 2px;
+}
+
+.fc-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid #e6e0d6;
+  background: #f6f1e8;
+  flex: 0 0 auto;
+}
+
+.fc-wordmark {
+  justify-self: start;
+  align-self: center;
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 17px;
+}
+
+.fc-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 20px;
+}
+
+.fc-nav button {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.fc-nav button.is-active {
+  color: #c23b22;
+  box-shadow: inset 0 -2px 0 #c23b22;
+}
+
+.fc-search {
+  justify-self: end;
+  align-self: center;
+  width: 240px;
+  height: 36px;
+  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #e6e0d6;
+  padding: 0 10px;
+}
+
+.fc-search::placeholder {
+  color: #9a9288;
+}
+
+.fc-search-slot {
+  display: none;
+}
+
+.fc-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px;
+}
+
+.fc-title {
+  margin: 16px 0;
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  font-weight: 600;
+  font-size: 32px;
+}
+
+.fc-root button.fc-btn-text:hover {
+  text-decoration: underline;
+}
+
+.fc-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.fc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+
+.fc-select {
+  height: 36px;
+  background: #ffffff;
+  border: 1px solid #e6e0d6;
+  border-radius: 8px;
+  padding: 0 8px;
+}
+
+.fc-sort {
+  display: flex;
+  gap: 12px;
+}
+
+.fc-sort button {
+  color: #6f675e;
+}
+
+.fc-sort button.is-active {
+  color: #1c1915;
+}
+
+.fc-empty {
+  margin: 0 0 16px;
+}
+
+.fc-notice {
+  flex: 0 0 auto;
+  font-size: 14px;
+  padding: 8px 24px;
+}
+
+.fc-notice.is-ok {
+  color: #c23b22;
+}
+
+.fc-notice.is-err {
+  color: #9d3a32;
+}
+
+.fc-meal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fc-card {
+  background: #ffffff;
+  border: 1px solid #e6e0d6;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.fc-card-photo {
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  width: 100%;
+  display: block;
+  background: #efe6d6;
+}
+
+.fc-card-body {
+  padding: 12px;
+}
+
+.fc-card-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+}
+
+.fc-card-time {
+  color: #6f675e;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.fc-cookbook-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fc-screen-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.fc-cookbook-card-name {
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+}
+
+.fc-card-count {
+  color: #6f675e;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.fc-card-desc {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.fc-cookbook-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.fc-cookbook-name {
+  margin: 0;
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.fc-cookbook-count {
+  margin-left: auto;
+  color: #6f675e;
+  white-space: nowrap;
+}
+
+.fc-cookbook-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.fc-root .fc-static-chip {
+  display: inline-block;
+  background: transparent;
+  border: 1px solid #e6e0d6;
+  color: #1c1915;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+.fc-add-recipes-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 16px;
+}
+
+.fc-inline-form {
+  display: flex;
+  flex-direction: column;
+  max-width: 420px;
+  margin-bottom: 16px;
+}
+
+.fc-recipe-panel {
+  width: 320px;
+  max-width: 100%;
+  margin-left: auto;
+  margin-bottom: 16px;
+  background: #ffffff;
+  border: 1px solid #e6e0d6;
+  border-radius: 12px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.fc-checklist {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.fc-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.fc-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fc-recipe {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 24px;
+  max-width: 1100px;
+}
+
+.fc-recipe-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.fc-recipe-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.fc-back {
+  align-self: flex-start;
+  margin-bottom: 16px;
+}
+
+.fc-recipe-title {
+  margin: 0;
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 32px;
+  font-weight: 600;
+}
+
+.fc-recipe-photo {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
+.fc-recipe-photo img,
+.fc-photo-empty {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  display: block;
+  background: #efe6d6;
+  border-radius: 12px;
+}
+
+.fc-meta {
+  margin: 8px 0 0;
+  color: #6f675e;
+}
+
+.fc-stars {
+  margin-top: 6px;
+  letter-spacing: 2px;
+}
+
+.fc-recipe-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.fc-description {
+  margin: 16px 0 0;
+  line-height: 1.45;
+}
+
+.fc-label {
+  margin: 20px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fc-ingredients,
+.fc-steps {
+  margin: 8px 0 0;
+}
+
+.fc-ingredients {
+  list-style: none;
+  padding: 0;
+}
+
+.fc-ingredients li + li {
+  margin-top: 8px;
+}
+
+.fc-ingredients label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.fc-steps {
+  padding-left: 1.25em;
+}
+
+.fc-steps li + li {
+  margin-top: 16px;
+}
+
+.fc-edit-bar {
+  display: none;
+}
+
+.fc-cookbook {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #6f675e;
+  font-size: 14px;
+}
+
+.fc-tag-row {
+  flex-basis: 100%;
+}
+
+.fc-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-top: 48px;
+  text-align: center;
+}
+
+.fc-empty-state .fc-btn-accent {
+  width: min(100%, 220px);
+}
+
+.fc-star-on {
+  color: #c23b22;
+}
+
+.fc-star-off {
+  color: #d9d1c5;
+}
+
+.fc-add {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.fc-sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+
+.fc-source-title {
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  font-size: 18px;
+}
+
+.fc-source-copy {
+  color: #6f675e;
+}
+
+.fc-draft {
+  display: flex;
+  flex-direction: column;
+}
+
+.fc-photo-zone {
+  margin-bottom: 16px;
+}
+
+.fc-photo-zone img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  display: block;
+  background: #efe6d6;
+  border-radius: 12px;
+}
+
+.fc-file {
+  margin-top: 8px;
+  width: 100%;
+}
+
+.fc-photo-error {
+  margin: 8px 0 0;
+  color: #9d3a32;
+  font-size: 14px;
+}
+
+.fc-form-label {
+  display: block;
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+
+.fc-line-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.fc-line-row .fc-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.fc-step-num {
+  width: 1.25em;
+  color: #6f675e;
+  flex: 0 0 auto;
+}
+
+.fc-root button.fc-line-remove,
+.fc-root button.fc-add-line {
+  color: #6f675e;
+}
+
+.fc-add-line {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.fc-form-block {
+  margin-top: 8px;
+}
+
+.fc-more {
+  margin-top: 8px;
+}
+
+.fc-more-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.fc-rate {
+  display: flex;
+  gap: 4px;
+}
+
+.fc-root button.fc-rate-star {
+  font-size: 22px;
+  line-height: 1;
+  color: #d9d1c5;
+}
+
+.fc-root button.fc-rate-star.is-on {
+  color: #c23b22;
+}
+
+.fc-save {
+  margin-top: 16px;
+}
+
+.fc-step-note {
+  margin: 16px 0 0;
+  color: #6f675e;
+}
+
+.fc-extracted {
+  margin-top: 16px;
+  font-size: 14px;
+  color: #6f675e;
+}
+
+.fc-extracted summary {
+  cursor: pointer;
+  color: #1c1915;
+}
+
+.fc-extracted pre {
+  white-space: pre-wrap;
+  margin: 8px 0 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.fc-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fc-field {
+  background: #ffffff;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid #e6e0d6;
+  width: 100%;
+  padding: 0 10px;
+}
+
+@media (max-width: 800px) {
+  .fc-bar {
+    height: auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 8px 16px 10px;
+    row-gap: 8px;
+  }
+
+  .fc-nav {
+    justify-content: flex-end;
+  }
+
+  .fc-search {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .fc-meal-grid,
+  .fc-cookbook-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fc-recipe {
+    grid-template-columns: 1fr;
+  }
+
+  .fc-recipe-photo {
+    position: static;
+  }
+}
+
+@media (max-width: 480px) {
+  .fc-body {
+    padding: 16px;
+  }
+
+  .fc-meal-grid,
+  .fc-cookbook-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fc-sources {
+    grid-template-columns: 1fr;
+  }
+
+  .fc-root button.fc-source {
+    min-height: unset;
+  }
+
+  .fc-edit-inline {
+    display: none;
+  }
+
+  .fc-recipe-page {
+    margin: -16px;
+    height: calc(100% + 32px);
+  }
+
+  .fc-recipe-scroll {
+    padding: 16px 16px 0;
+  }
+
+  .fc-edit-bar {
+    display: flex;
+    align-items: center;
+    flex: 0 0 56px;
+    height: 56px;
+    padding: 0 16px;
+    background: #f6f1e8;
+    border-top: 1px solid #e6e0d6;
+  }
+}

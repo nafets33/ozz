@@ -9,7 +9,6 @@ import base64
 
 # picture handling
 from PIL import Image
-import pytesseract
 import re
 
 @st.cache_data(ttl=3600)
@@ -255,7 +254,7 @@ def view_cookbook_detail(cookbook: Cookbook, meal_db: MealDatabase, cookbook_db:
                     # Show meal image
                     image_path = meal.get_image_path()
                     if image_path and os.path.exists(image_path):
-                        st.image(image_path, use_container_width=True)
+                        st.image(image_path, use_column_width=True)
                     else:
                         # Placeholder with "Add Image" button
                         st.markdown(
@@ -385,7 +384,7 @@ def display_meal_card(meal: Meal, show_full_details: bool = False, meal_db: Opti
         meal_db: MealDatabase instance (needed for edit/delete operations)
     """
 
-    with st.container(border=True):
+    with st.container():
         # Meal name and category
         st.subheader(meal.name)
         st.caption(f"{meal.category.title()}")
@@ -1109,7 +1108,11 @@ def extract_recipe_from_image(meal_db: MealDatabase, cookbook_db: Optional[Cookb
             if st.button("🔍 Extract Text from Image", use_container_width=True):
                 with st.spinner("Extracting text from image..."):
                     try:
-                        # Perform OCR
+                        try:
+                            import pytesseract
+                        except ImportError:
+                            st.error("Photo text extraction needs the pytesseract package and the tesseract binary. Browse, cookbooks, and manual entry work without them.")
+                            return
                         extracted_text = pytesseract.image_to_string(image)
                         
                         if not extracted_text.strip():

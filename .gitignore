@@ -10,9 +10,19 @@ __pycache__/
 
 client_user_dbs/
 ozz_db/
+STORAGE/
+DATA/
+
 node_modules/*
+.DS_Store
+.vscode/
+honet.txt
+custom_family_cooks/.cra-inspect/
 
 # Master Cookbook - ignore databases and images but keep directories
+# These paths are already tracked. gitignore does not stop updates to them.
+# Do not git rm --cached them until the droplet no longer uses the files:
+# a pull would delete the live copies.
 master_cookbook/cookbooks_db/*
 !master_cookbook/cookbooks_db/.gitkeep
 master_cookbook/meals_db/*
