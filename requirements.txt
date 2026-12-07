@@ -22,6 +22,7 @@ colorama==0.4.6
 contourpy==1.2.0
 cryptography==42.0.5
 ctransformers==0.2.27
+curl_cffi==0.17.0
 cycler==0.12.1
 dataclasses-json==0.6.4
 dataclasses-json-speakeasy==0.5.11

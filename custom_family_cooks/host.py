@@ -514,6 +514,7 @@ def _import_url(event):
     if isinstance(image_url, str) and image_url.strip():
         draft["image_url"] = image_url.strip()
     st.session_state["fc_draft"] = draft
+    st.session_state["fc_notice"] = None
 
 
 def _extract_image(event):

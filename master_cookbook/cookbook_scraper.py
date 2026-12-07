@@ -116,6 +116,27 @@ class RecipeScraper:
         self.headers = {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
         }
+
+    def _fetch(self, url: str):
+        """Fetch a recipe page. Some sites block the plain requests client."""
+        timeout = 20
+        try:
+            from curl_cffi import requests as creq
+
+            response = creq.get(
+                url,
+                headers=self.headers,
+                impersonate="chrome",
+                timeout=timeout,
+            )
+            if response.status_code < 400 and b"Just a moment" not in response.content[:2000]:
+                return response
+            print(f"Browser-like fetch blocked ({response.status_code})")
+        except ImportError:
+            pass
+        except Exception as e:
+            print(f"Browser-like fetch failed: {e}")
+        return requests.get(url, headers=self.headers, timeout=timeout)
         
     def scrape_recipe(self, url: str, llm_parse=True) -> Optional[Dict]:
         """
@@ -129,8 +150,7 @@ class RecipeScraper:
             Dictionary containing recipe information or None if scraping fails
         """
         try:
-            # Fetch the webpage
-            response = requests.get(url, headers=self.headers, timeout=10)
+            response = self._fetch(url)
             response.raise_for_status()
             soup = BeautifulSoup(response.content, 'html.parser')
             
